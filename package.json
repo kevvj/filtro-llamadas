@@ -42,5 +42,10 @@
   },
   "engines": {
     "node": ">=22.18"
+  },
+  "overrides": {
+    "@expo/fingerprint": {
+      "minimatch": "^11.0.8"
+    }
   }
 }
