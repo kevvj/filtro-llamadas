@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 
 // Android avisa aquí cuando terminó de reemplazar la app por la versión nueva.
 // Si la actualización la empezó la propia app, la vuelve a abrir; si Android no deja abrirla
@@ -23,11 +24,13 @@ class UpdatedReceiver : BroadcastReceiver() {
       addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     } ?: return
 
-    try {
+    val opened = try {
       context.startActivity(launch)
+      canReopen(context)
     } catch (e: Exception) {
+      false
     }
-    notify(context, launch)
+    if (!opened) notify(context, launch)
   }
 
   private fun notify(context: Context, launch: Intent) {
@@ -55,6 +58,10 @@ class UpdatedReceiver : BroadcastReceiver() {
   companion object {
     const val PREFS = "apk_updater"
     const val KEY_PENDING = "pending_restart"
+    const val KEY_SKIP = "skip_reopen"
+
+    fun canReopen(context: Context): Boolean = Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(context)
+
     private const val CHANNEL = "actualizaciones"
     private const val NOTIF_ID = 4712
   }

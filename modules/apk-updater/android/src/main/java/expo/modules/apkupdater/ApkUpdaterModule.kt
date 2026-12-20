@@ -60,6 +60,22 @@ class ApkUpdaterModule : Module() {
       context.startActivity(intent)
     }
 
+    // "Mostrar sobre otras apps": sin esto Android no deja que la app se reabra sola tras actualizarse
+    Function("needsReopen") {
+      !UpdatedReceiver.canReopen(context) &&
+        !context.getSharedPreferences(UpdatedReceiver.PREFS, Context.MODE_PRIVATE).getBoolean(UpdatedReceiver.KEY_SKIP, false)
+    }
+
+    Function("openReopenSettings") {
+      val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      context.startActivity(intent)
+    }
+
+    Function("skipReopen") {
+      context.getSharedPreferences(UpdatedReceiver.PREFS, Context.MODE_PRIVATE).edit().putBoolean(UpdatedReceiver.KEY_SKIP, true).apply()
+    }
+
     // corre en segundo plano: copia la APK a una sesión del instalador y la confirma
     AsyncFunction("install") { fileUri: String ->
       val file = File(Uri.parse(fileUri).path ?: throw CodedException("Ruta inválida: $fileUri"))

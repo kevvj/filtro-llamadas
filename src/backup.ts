@@ -15,7 +15,7 @@ export async function exportBackup(cfg: Config): Promise<boolean> {
   const file = new File(Paths.cache, `${APP}-copia-${day}.json`)
   if (file.exists) file.delete()
   file.create()
-  file.write(JSON.stringify({ app: APP, version: 1, date: new Date().toISOString(), config: cfg }, null, 2))
+  file.writeSync(JSON.stringify({ app: APP, version: 1, date: new Date().toISOString(), config: cfg }, null, 2))
   await Sharing.shareAsync(file.uri, { mimeType: "application/json", dialogTitle: "Guardar copia de seguridad" })
   return true
 }

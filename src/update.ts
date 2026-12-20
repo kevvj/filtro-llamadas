@@ -27,6 +27,15 @@ export async function checkUpdate(): Promise<ApkRelease | null> {
 
 export const canInstall = () => ApkUpdater?.canInstall() ?? false
 export const openInstallSettings = () => ApkUpdater?.openInstallSettings()
+// El permiso de instalar se pide al abrir (así la primera actualización no se detiene), salvo que diga "Ahora no"
+const noInstall = () => new File(Paths.document, "sin-instalar")
+export const needsInstall = () => !!ApkUpdater && !ApkUpdater.canInstall() && !noInstall().exists
+export const skipInstall = () => noInstall().writeSync("1")
+
+// "Mostrar sobre otras apps": con eso Android deja que la app se reabra sola al terminar de actualizarse
+export const needsReopen = () => ApkUpdater?.needsReopen?.() ?? false
+export const openReopenSettings = () => ApkUpdater?.openReopenSettings()
+export const skipReopen = () => ApkUpdater?.skipReopen()
 
 // Baja la APK y se la pasa al instalador de Android. Al terminar, Android cierra la app,
 // la reemplaza y UpdatedReceiver la vuelve a abrir.

@@ -11,6 +11,9 @@ declare class ApkUpdaterModule extends NativeModule<Events> {
   versionName(): string
   canInstall(): boolean
   openInstallSettings(): void
+  needsReopen(): boolean // falta "Mostrar sobre otras apps" y no ha dicho "Ahora no"
+  openReopenSettings(): void
+  skipReopen(): void
   install(fileUri: string): Promise<void>
 }
 

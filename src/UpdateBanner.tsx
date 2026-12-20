@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { AppState, Text, View } from "react-native"
-import { ApkRelease, canInstall, checkUpdate, installUpdate, onInstallStatus, openInstallSettings, updaterAvailable } from "./update"
+import { ApkRelease, canInstall, checkUpdate, installUpdate, needsInstall, needsReopen, onInstallStatus, openInstallSettings, openReopenSettings, skipInstall, skipReopen, updaterAvailable } from "./update"
 import { c, f } from "./theme"
 import { Button } from "./ui"
 
@@ -12,12 +12,15 @@ type State =
   | { kind: "confirm"; rel: ApkRelease }
   | { kind: "error"; rel: ApkRelease; message: string }
 
+const missingPermission = () => (needsInstall() ? "install" : needsReopen() ? "reopen" : null)
+
 const CHECK_EVERY_MS = 30 * 60 * 1000
 
 // Busca versiones nuevas al abrir la app y al volver a ella (máximo cada 30 min).
 // Si hay una, la descarga e instala sola; Android reemplaza la app y la vuelve a abrir.
 export default function UpdateBanner() {
   const [state, setState] = useState<State>({ kind: "idle" })
+  const [missing, setMissing] = useState(missingPermission)
   const busy = useRef(false)
   const lastCheck = useRef(0)
   const waitingPermission = useRef(false)
@@ -50,6 +53,7 @@ export default function UpdateBanner() {
     run(true)
     const app = AppState.addEventListener("change", (st) => {
       if (st !== "active") return
+      setMissing(missingPermission())
       // al volver de dar el permiso, seguir sin esperar los 30 min
       run(waitingPermission.current)
     })
@@ -67,7 +71,30 @@ export default function UpdateBanner() {
     }
   }, [run])
 
-  if (state.kind === "idle") return null
+  if (state.kind === "idle") {
+    if (!missing) return null
+    const install = missing === "install"
+    return (
+      <View style={{ backgroundColor: c.card, borderRadius: 16, padding: 20, marginBottom: 12, gap: 12 }}>
+        <Text style={{ color: c.text, fontSize: 15, fontFamily: f.medium }}>{install ? "Actualizarse sola" : "Abrirse sola al actualizarse"}</Text>
+        <Text style={{ color: c.sub, fontSize: 13, lineHeight: 19, fontFamily: f.regular }}>
+          {install
+            ? "Permite que la app instale sus actualizaciones. Solo hay que hacerlo una vez."
+            : "Activa «Mostrar sobre otras apps». Si sale una lista, toca «Filtro de llamadas». Solo hay que hacerlo una vez."}
+        </Text>
+        <Button label="Dar permiso" onPress={install ? openInstallSettings : openReopenSettings} />
+        <Button
+          kind="glass"
+          label="Ahora no"
+          onPress={() => {
+            if (install) skipInstall()
+            else skipReopen()
+            setMissing(missingPermission())
+          }}
+        />
+      </View>
+    )
+  }
   const v = state.rel.version
 
   return (
