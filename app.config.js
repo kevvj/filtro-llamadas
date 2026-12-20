@@ -13,9 +13,9 @@ module.exports = ({ config }) => {
     runtimeVersion: config.version,
     updates: {
       url: `${OTA_BASE}/${config.version}/manifest.json`,
-      // al abrir, espera hasta 3 s por un cambio nuevo; si tarda más, lo aplica la próxima vez
+      // al abrir no espera: lo nuevo se baja por detrás y se usa la próxima vez que se abra (sin reiniciar)
       checkAutomatically: "ON_LOAD",
-      fallbackToCacheTimeout: 3000,
+      fallbackToCacheTimeout: 0,
     },
   }
 }

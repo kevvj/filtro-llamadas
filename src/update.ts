@@ -37,18 +37,26 @@ export const needsReopen = () => ApkUpdater?.needsReopen?.() ?? false
 export const openReopenSettings = () => ApkUpdater?.openReopenSettings()
 export const skipReopen = () => ApkUpdater?.skipReopen()
 
-// Baja la APK y se la pasa al instalador de Android. Al terminar, Android cierra la app,
-// la reemplaza y UpdatedReceiver la vuelve a abrir.
-export async function installUpdate(rel: ApkRelease, onProgress: (p: number) => void) {
-  if (!ApkUpdater) throw new Error("Sin actualizador")
-  const file = new File(Paths.cache, "update.apk")
-  if (file.exists) file.delete()
-  const task = File.createDownloadTask(rel.url, file, {
+// La APK se baja por detrás mientras se usa la app y se instala la próxima vez que se abre.
+const apkFile = (rel: ApkRelease) => new File(Paths.cache, `update-${rel.versionCode}.apk`)
+export const apkReady = (rel: ApkRelease) => apkFile(rel).exists
+
+export async function downloadUpdate(rel: ApkRelease, onProgress: (p: number) => void) {
+  if (apkReady(rel)) return
+  const part = new File(Paths.cache, `update-${rel.versionCode}.part`)
+  if (part.exists) part.delete()
+  const task = File.createDownloadTask(rel.url, part, {
     onProgress: ({ bytesWritten, totalBytes }) => totalBytes > 0 && onProgress(bytesWritten / totalBytes),
   })
   const done = await task.downloadAsync()
   if (!done) throw new Error("Descarga interrumpida")
-  await ApkUpdater.install(done.uri)
+  part.moveSync(apkFile(rel)) // solo queda con el nombre final si bajó completa
+}
+
+// Se la pasa al instalador de Android. Al terminar, Android cierra la app, la reemplaza y UpdatedReceiver la vuelve a abrir.
+export async function installUpdate(rel: ApkRelease) {
+  if (!ApkUpdater) throw new Error("Sin actualizador")
+  await ApkUpdater.install(apkFile(rel).uri)
 }
 
 export const onInstallStatus = (fn: (e: InstallStatus) => void) => ApkUpdater?.addListener("onInstallStatus", fn)
